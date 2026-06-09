@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enhanced Cookie Clicker</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background-color: #2c3e50; color: #ecf0f1; margin: 0; display: flex; height: 100vh; overflow: hidden; }
+        .game-area { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; background-color: #34495e; position: relative; }
+        h1 { color: #f1c40f; font-size: 3.5em; margin-bottom: 0; text-shadow: 2px 2px 5px rgba(0,0,0,0.3); }
+        .score-box { font-size: 2.5em; margin: 20px 0; background: rgba(0, 0, 0, 0.3); padding: 15px 40px; border-radius: 20px; }
+        #score { color: #f39c12; font-weight: bold; }
+        .cookie { font-size: 180px; cursor: pointer; user-select: none; transition: transform 0.05s; filter: drop-shadow(0 15px 25px rgba(0,0,0,0.5)); z-index: 10; }
+        .cookie:active { transform: scale(0.95); }
+        .floating-text { position: absolute; color: white; font-size: 1.5em; font-weight: bold; pointer-events: none; animation: floatUp 1s ease-out forwards; z-index: 20; text-shadow: 1px 1px 3px black; }
+        @keyframes floatUp { 0% { opacity: 1; transform: translateY(0) scale(1); } 100% { opacity: 0; transform: translateY(-100px) scale(1.5); } }
+        .shop-area { width: 350px; background-color: #2c3e50; border-left: 5px solid #1a252f; padding: 20px; overflow-y: auto; }
+        .shop-area h2 { text-align: center; color: #e67e22; border-bottom: 2px solid #e67e22; padding-bottom: 10px; }
+        .upgrade-card { background-color: #34495e; border-radius: 10px; padding: 15px; margin-bottom: 15px; box-shadow: 0 4px 6px rgba(0,0,0,0.3); display: flex; flex-direction: column; gap: 10px; }
+        .upgrade-card h3 { margin: 0; font-size: 1.2em; color: #f1c40f; display: flex; justify-content: space-between; }
+        .upgrade-card p { margin: 0; font-size: 0.9em; color: #bdc3c7; }
+        button { background-color: #d35400; color: white; border: none; padding: 10px; border-radius: 5px; cursor: pointer; font-weight: bold; transition: background 0.2s; }
+        button:hover:not(:disabled) { background-color: #e67e22; }
+        button:disabled { background-color: #7f8c8d; cursor: not-allowed; opacity: 0.6; }
+        .system-buttons { display: flex; gap: 10px; margin-top: 20px; }
+        .system-buttons button { flex: 1; background-color: #c0392b; }
+        .system-buttons button:hover { background-color: #e74c3c; }
+    </style>
+</head>
+<body>
+    <div class="game-area" id="game-area">
+        <h1>Cookie Clicker</h1>
+        <div class="score-box">Cookies: <span id="score">0</span></div>
+        <div id="cookie" class="cookie">🍪</div>
+        <p>Cookies per second: <span id="cps">0</span></p>
+    </div>
+    <div class="shop-area">
+        <h2>Upgrades</h2>
+        <div class="upgrade-card">
+            <h3>Pointer <span>Lv <span id="cursor-lvl">0</span></span></h3>
+            <p>Increases cookies per click by +1.</p>
+            <button id="buy-cursor">Buy (Cost: <span id="cursor-cost">15</span>)</button>
+        </div>
+        <div class="upgrade-card">
+            <h3>Grandma <span>Lv <span id="grandma-lvl">0</span></span></h3>
+            <p>Bakes 1 cookie every second.</p>
+            <button id="buy-grandma">Buy (Cost: <span id="grandma-cost">100</span>)</button>
+        </div>
+        <div class="system-buttons">
+            <button id="reset-game">Hard Reset Game</button>
+        </div>
+    </div>
+    <script>
+        let game = { score: 0, clickPower: 1, cursors: 0, cursorCost: 15, grandmas: 0, grandmaCost: 100 };
+        const scoreEl = document.getElementById('score'), cpsEl = document.getElementById('cps'), cookieEl = document.getElementById('cookie');
+        const buyCursorBtn = document.getElementById('buy-cursor'), cursorCostEl = document.getElementById('cursor-cost'), cursorLvlEl = document.getElementById('cursor-lvl');
+        const buyGrandmaBtn = document.getElementById('buy-grandma'), grandmaCostEl = document.getElementById('grandma-cost'), grandmaLvlEl = document.getElementById('grandma-lvl');
+        const resetBtn = document.getElementById('reset-game');
+
+        function updateUI() {
+            scoreEl.textContent = Math.floor(game.score); cpsEl.textContent = game.grandmas;
+            cursorCostEl.textContent = game.cursorCost; cursorLvlEl.textContent = game.cursors; buyCursorBtn.disabled = game.score < game.cursorCost;
+            grandmaCostEl.textContent = game.grandmaCost; grandmaLvlEl.textContent = game.grandmas; buyGrandmaBtn.disabled = game.score < game.grandmaCost;
+        }
+
+        function createFloatingText(e) {
+            const floatEl = document.createElement('div'); floatEl.classList.add('floating-text'); floatEl.textContent = "+" + game.clickPower;
+            floatEl.style.left = (e.clientX + (Math.random() - 0.5) * 40) + 'px'; floatEl.style.top = (e.clientY - 20) + 'px';
+            document.body.appendChild(floatEl); setTimeout(() => floatEl.remove(), 1000);
+        }
+
+        cookieEl.addEventListener('mousedown', (e) => { game.score += game.clickPower; createFloatingText(e); updateUI(); });
+        buyCursorBtn.addEventListener('click', () => { if (game.score >= game.cursorCost) { game.score -= game.cursorCost; game.cursors++; game.clickPower++; game.cursorCost = Math.floor(game.cursorCost * 1.5); updateUI(); saveGame(); } });
+        buyGrandmaBtn.addEventListener('click', () => { if (game.score >= game.grandmaCost) { game.score -= game.grandmaCost; game.grandmas++; game.grandmaCost = Math.floor(game.grandmaCost * 1.2); updateUI(); saveGame(); } });
+        resetBtn.addEventListener('click', () => { if (confirm("Are you sure you want to lose all your cookies?")) { localStorage.removeItem('cookieSave'); location.reload(); } });
+
+        setInterval(() => { if (game.grandmas > 0) { game.score += game.grandmas / 10; updateUI(); } }, 100);
+        function saveGame() { localStorage.setItem('cookieSave', JSON.stringify(game)); } setInterval(saveGame, 5000);
+        function loadGame() { const savedData = localStorage.getItem('cookieSave'); if (savedData) { game = { ...game, ...JSON.parse(savedData) }; } updateUI(); }
+        loadGame();
+    </script>
+</body>
+</html>
